@@ -1,0 +1,46 @@
+# =========================
+# .NET build artifacts
+# =========================
+bin/
+obj/
+.vs/
+
+# =========================
+# User-specific files
+# =========================
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# =========================
+# ASP.NET / Visual Studio
+# =========================
+appsettings.Development.json
+appsettings.Production.json
+
+# =========================
+# Machine Learning Models
+# =========================
+*model.onnx
+*haarcascade_frontalface_default.xml
+
+# =========================
+# Logs & temp files
+# =========================
+*.log
+*.tmp
+
+# =========================
+# OS / Editor files
+# =========================
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# =========================
+# Node / frontend (if any)
+# =========================
+node_modules/
+dist/

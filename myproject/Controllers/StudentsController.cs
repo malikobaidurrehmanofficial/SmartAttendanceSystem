@@ -31,6 +31,7 @@ namespace myproject.Controllers
           // Register new student + save embedding
           // ---------------------------------------------------------
           [HttpPost]
+          [HttpPost]
           public async Task<IActionResult> Create(Student student, IFormFile FaceImage)
           {
                if (!ModelState.IsValid)
@@ -38,23 +39,34 @@ namespace myproject.Controllers
 
                if (FaceImage == null || FaceImage.Length == 0)
                {
-                    ModelState.AddModelError("", "Please upload a face image!");
+                    ModelState.AddModelError("", "Please upload a face image.");
                     return View(student);
                }
 
-               // Convert uploaded image → ImageSharp
+               // Convert image to base64
                using var ms = new MemoryStream();
                await FaceImage.CopyToAsync(ms);
-               ms.Position = 0;
+               string base64Image = Convert.ToBase64String(ms.ToArray());
 
-               using Image<Rgb24> img = SixLabors.ImageSharp.Image.Load<Rgb24>(ms);
+               // Send to Python InsightFace service
+               using var client = new HttpClient();
+               var payload = new
+               {
+                    image_base64 = base64Image
+               };
 
-               // Generate embedding using ArcFace model
-               float[] embedding = _embedding.GenerateEmbedding(img);
+               var response = await client.PostAsJsonAsync(
+                   $"http://127.0.0.1:8000/register?reg_no={student.RegistrationNumber}",
+                   payload
+               );
 
-               // Save embedding into DB as CSV string
-               student.FaceEmbeddingJson = string.Join(",", embedding);
+               if (!response.IsSuccessStatusCode)
+               {
+                    ModelState.AddModelError("", "Face registration failed.");
+                    return View(student);
+               }
 
+               // Save student normally
                _db.Students.Add(student);
                await _db.SaveChangesAsync();
 

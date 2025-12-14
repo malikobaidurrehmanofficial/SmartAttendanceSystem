@@ -22,8 +22,9 @@ namespace myproject
                });
 
                // 3️⃣ Register Face Services (IMPORTANT: Must be BEFORE builder.Build())
-               builder.Services.AddSingleton<FaceEmbeddingService>();
-               builder.Services.AddScoped<FaceRecognitionService>();
+               
+               builder.Services.AddHttpClient();
+
 
                // 4️⃣ Build the App AFTER all services are registered
                var app = builder.Build();

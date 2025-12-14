@@ -12,8 +12,7 @@ namespace myproject.Models
           [Required]
           public string Name { get; set; }
 
-          // ID given by Azure Face API for this student
-          public string? FaceEmbeddingJson { get; set; }
+          
 
      }
 }
