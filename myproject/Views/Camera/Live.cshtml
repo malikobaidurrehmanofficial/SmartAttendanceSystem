@@ -1,0 +1,46 @@
+﻿<h2>Live Attendance Camera</h2>
+
+<video id="video" width="500" autoplay></video>
+
+<div id="status" style="margin-top:20px; font-size:20px;"></div>
+
+<script>
+     const video = document.getElementById('video');
+     const status = document.getElementById('status');
+
+     // Ask for camera permission
+     navigator.mediaDevices.getUserMedia({ video: true })
+         .then(stream => video.srcObject = stream)
+         .catch(err => console.error(err));
+
+     // Capture and send frame every 1 second
+     setInterval(() => {
+         let canvas = document.createElement('canvas');
+         canvas.width = video.videoWidth;
+         canvas.height = video.videoHeight;
+
+         let ctx = canvas.getContext('2d');
+         ctx.drawImage(video, 0, 0);
+
+         let base64 = canvas.toDataURL("image/png").split(",")[1]; // remove prefix
+
+         fetch("/Camera/Recognize", {
+             method: "POST",
+             headers: { "Content-Type": "application/json" },
+             body: JSON.stringify({ imageBase64: base64 })
+         })
+         .then(r => r.json())
+         .then(data => {
+             if (data.match) {
+                 status.innerHTML = "Recognized: " + data.name + " (" + data.reg + ")";
+                     let text = data.reg + " Present";
+     let utter = new SpeechSynthesisUtterance(text);
+     speechSynthesis.speak(utter);
+             } else {
+                 status.innerHTML = "No match found";
+                  let text = "No record found";
+     speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+             }
+         });
+     }, 1500); // 1.5 seconds per frame
+</script>

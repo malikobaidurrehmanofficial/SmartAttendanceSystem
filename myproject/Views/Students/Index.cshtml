@@ -1,0 +1,27 @@
+﻿@model IEnumerable<myproject.Models.Student>
+
+<h2>Registered Students</h2>
+
+<table class="table">
+     <thead>
+          <tr>
+               <th>Name</th>
+               <th>Reg #</th>
+          </tr>
+     </thead>
+     <tbody>
+          @foreach (var s in Model)
+          {
+               <tr>
+                    <td>@s.Name</td>
+                    <td>@s.RegistrationNumber</td>
+                    <td>
+                         <a asp-action="UpdateFace" asp-route-id="@s.Id" class="btn btn-sm btn-warning">
+                              Update Face
+                         </a>
+                    </td>
+
+               </tr>
+          }
+     </tbody>
+</table>

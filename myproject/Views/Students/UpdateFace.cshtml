@@ -1,0 +1,16 @@
+﻿@model myproject.Models.Student
+
+<h2>Update Face for @Model.Name</h2>
+
+<form asp-action="UpdateFace" method="post" enctype="multipart/form-data">
+     <input type="hidden" name="id" value="@Model.Id" />
+
+     <div>
+          <label>Upload New Face Image</label>
+          <input type="file" name="FaceImage" accept="image/*" class="form-control" />
+     </div>
+
+     <br />
+
+     <button type="submit" class="btn btn-primary">Update Embedding</button>
+</form>
