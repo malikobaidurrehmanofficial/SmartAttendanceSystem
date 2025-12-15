@@ -4,100 +4,39 @@ using myproject.Models;
 using myproject.Services;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.PixelFormats;
+using myproject.Filters;
 
 namespace myproject.Controllers
 {
+     [RoleAuthorize("Admin")]
      public class StudentsController : Controller
      {
           private readonly ApplicationDbContext _db;
-          private readonly FaceEmbeddingService _embedding;
+          private readonly IHttpClientFactory _httpFactory;
 
-          public StudentsController(ApplicationDbContext db, FaceEmbeddingService embedding)
+          public StudentsController(ApplicationDbContext db, IHttpClientFactory httpFactory)
           {
                _db = db;
-               _embedding = embedding;
+               _httpFactory = httpFactory;
           }
 
-          // ---------------------------------------------------------
-          // GET: /Students/Create
-          // ---------------------------------------------------------
-          public IActionResult Create()
-          {
-               return View();
-          }
-
-          // ---------------------------------------------------------
-          // POST: /Students/Create
-          // Register new student + save embedding
-          // ---------------------------------------------------------
+          // Explicitly block old create routes
+          public IActionResult Create() => NotFound();
           [HttpPost]
-          [HttpPost]
-          public async Task<IActionResult> Create(Student student, IFormFile FaceImage)
-          {
-               if (!ModelState.IsValid)
-                    return View(student);
+          public IActionResult Create(Student student, IFormFile FaceImage) => NotFound();
 
-               if (FaceImage == null || FaceImage.Length == 0)
-               {
-                    ModelState.AddModelError("", "Please upload a face image.");
-                    return View(student);
-               }
-
-               // Convert image to base64
-               using var ms = new MemoryStream();
-               await FaceImage.CopyToAsync(ms);
-               string base64Image = Convert.ToBase64String(ms.ToArray());
-
-               // Send to Python InsightFace service
-               using var client = new HttpClient();
-               var payload = new
-               {
-                    image_base64 = base64Image
-               };
-
-               var response = await client.PostAsJsonAsync(
-                   $"http://127.0.0.1:8000/register?reg_no={student.RegistrationNumber}",
-                   payload
-               );
-
-               if (!response.IsSuccessStatusCode)
-               {
-                    ModelState.AddModelError("", "Face registration failed.");
-                    return View(student);
-               }
-
-               // Save student normally
-               _db.Students.Add(student);
-               await _db.SaveChangesAsync();
-
-               return RedirectToAction("Index");
-          }
-
-          // ---------------------------------------------------------
-          // GET: /Students/Index
-          // Show all students
-          // ---------------------------------------------------------
           public IActionResult Index()
           {
                return View(_db.Students.ToList());
           }
 
-          // ---------------------------------------------------------
-          // GET: /Students/UpdateFace/{id}
-          // Page for uploading new image to regenerate embedding
-          // ---------------------------------------------------------
           public IActionResult UpdateFace(int id)
           {
                var student = _db.Students.Find(id);
                if (student == null) return NotFound();
-
                return View(student);
           }
 
-          // ---------------------------------------------------------
-          // POST: /Students/UpdateFace/{id}
-          // Replace old embedding with new one
-          // ---------------------------------------------------------
           [HttpPost]
           public async Task<IActionResult> UpdateFace(int id, IFormFile FaceImage)
           {
@@ -110,18 +49,30 @@ namespace myproject.Controllers
                     return View(student);
                }
 
-               // Convert image to ImageSharp format
                using var ms = new MemoryStream();
                await FaceImage.CopyToAsync(ms);
-               ms.Position = 0;
+               string base64Image = Convert.ToBase64String(ms.ToArray());
 
-               using Image<Rgb24> img = SixLabors.ImageSharp.Image.Load<Rgb24>(ms);
+               var client = _httpFactory.CreateClient();
+               HttpResponseMessage response;
+               try
+               {
+                    response = await client.PostAsJsonAsync(
+                        $"http://127.0.0.1:8000/update_face?reg_no={student.RegistrationNumber}",
+                        new { image_base64 = base64Image }
+                    );
+               }
+               catch (Exception ex)
+               {
+                    ModelState.AddModelError("", $"Python service unreachable: {ex.Message}");
+                    return View(student);
+               }
 
-               // Regenerate embedding
-               float[] embedding = _embedding.GenerateEmbedding(img);
-
-               // Replace the old embedding
-               student.FaceEmbeddingJson = string.Join(",", embedding);
+               if (!response.IsSuccessStatusCode)
+               {
+                    ModelState.AddModelError("", "Face update failed in Python.");
+                    return View(student);
+               }
 
                await _db.SaveChangesAsync();
 

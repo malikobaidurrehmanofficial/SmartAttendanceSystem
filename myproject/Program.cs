@@ -1,6 +1,8 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using myproject.Data;
 using myproject.Services;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace myproject
 {
@@ -21,15 +23,48 @@ namespace myproject
                     );
                });
 
-               // 3️⃣ Register Face Services (IMPORTANT: Must be BEFORE builder.Build())
-               
+               // 3️⃣ Register HttpClient
                builder.Services.AddHttpClient();
 
+               // 4️⃣ Add session
+               builder.Services.AddDistributedMemoryCache();
+               builder.Services.AddSession(options =>
+               {
+                    options.IdleTimeout = TimeSpan.FromHours(8);
+                    options.Cookie.HttpOnly = true;
+                    options.Cookie.IsEssential = true;
+               });
 
-               // 4️⃣ Build the App AFTER all services are registered
+               // Build the App AFTER all services are registered
                var app = builder.Build();
 
-               // 5️⃣ Configure Request Pipeline
+               // Seed admin user 'bedi' if missing
+               using (var scope = app.Services.CreateScope())
+               {
+                    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                    db.Database.Migrate();
+                    var exists = db.AppUsers.Any(u => u.Username == "bedi");
+                    if (!exists)
+                    {
+                         string Hash(string input)
+                         {
+                              using var sha = SHA256.Create();
+                              var bytes = Encoding.UTF8.GetBytes(input);
+                              var hash = sha.ComputeHash(bytes);
+                              return Convert.ToHexString(hash);
+                         }
+                         db.AppUsers.Add(new myproject.Models.User
+                         {
+                              Username = "bedi",
+                              PasswordHash = Hash("bedi123"),
+                              Role = "Admin",
+                              IsActive = true
+                         });
+                         db.SaveChanges();
+                    }
+               }
+
+               // Configure Request Pipeline
                if (!app.Environment.IsDevelopment())
                {
                     app.UseExceptionHandler("/Home/Error");
@@ -39,14 +74,16 @@ namespace myproject
 
                app.UseRouting();
 
+               // Enable session before auth usage
+               app.UseSession();
+
                app.UseAuthorization();
 
-               // 6️⃣ Default Route
+               // Default Route
                app.MapControllerRoute(
                    name: "default",
                    pattern: "{controller=Home}/{action=Index}/{id?}");
 
-               // 7️⃣ Run Application
                app.Run();
           }
      }

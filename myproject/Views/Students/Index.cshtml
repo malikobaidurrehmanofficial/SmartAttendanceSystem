@@ -1,27 +1,59 @@
 ﻿@model IEnumerable<myproject.Models.Student>
+@{
+    ViewData["Title"] = "Students";
+}
 
-<h2>Registered Students</h2>
+<div class="container mx-auto px-4 py-8">
+    <div class="mb-8">
+        <h1 class="text-4xl font-bold text-primary mb-2">Registered Students</h1>
+        <p class="text-gray-600">View all students and update their face images</p>
+    </div>
 
-<table class="table">
-     <thead>
-          <tr>
-               <th>Name</th>
-               <th>Reg #</th>
-          </tr>
-     </thead>
-     <tbody>
-          @foreach (var s in Model)
-          {
-               <tr>
-                    <td>@s.Name</td>
-                    <td>@s.RegistrationNumber</td>
-                    <td>
-                         <a asp-action="UpdateFace" asp-route-id="@s.Id" class="btn btn-sm btn-warning">
-                              Update Face
-                         </a>
-                    </td>
-
-               </tr>
-          }
-     </tbody>
-</table>
+    <div class="bg-white rounded-lg shadow-md overflow-hidden">
+        @if (Model.Any())
+        {
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gradient-to-r from-primary to-accent text-white">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-sm font-semibold">Name</th>
+                            <th class="px-6 py-3 text-left text-sm font-semibold">Reg #</th>
+                            <th class="px-6 py-3 text-right text-sm font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-gray-200">
+                        @foreach (var s in Model)
+                        {
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="flex items-center">
+                                        <div class="w-10 h-10 bg-accent rounded-full flex items-center justify-center mr-3">
+                                            <span class="text-white font-bold">@s.Name.Substring(0, 1).ToUpper()</span>
+                                        </div>
+                                        <div class="text-sm font-medium text-gray-900">@s.Name</div>
+                                    </div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="text-sm font-mono font-bold text-accent">@s.RegistrationNumber</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-right">
+                                    <a asp-action="UpdateFace" asp-route-id="@s.Id" 
+                                       class="bg-warning text-white px-4 py-2 rounded-lg hover:bg-yellow-600 transition text-sm">
+                                        Update Face
+                                    </a>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="p-12 text-center text-gray-500">
+                <div class="text-6xl mb-4">👥</div>
+                <p class="text-lg">No students found</p>
+            </div>
+        }
+    </div>
+</div>

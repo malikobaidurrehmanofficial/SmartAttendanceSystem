@@ -4,15 +4,13 @@ namespace myproject.Models
 {
      public class Student
      {
-          public int Id { get; set; } // Primary key in DB
+          public int Id { get; set; } 
 
           [Required]
-          public string RegistrationNumber { get; set; } // e.g., FA23-BCS-055
-
+          public string RegistrationNumber { get; set; } 
           [Required]
           public string Name { get; set; }
 
-          
-
+          public int AssignedTeacherId { get; set; }
      }
 }

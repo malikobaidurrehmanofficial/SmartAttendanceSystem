@@ -1,16 +1,66 @@
 ﻿@model myproject.Models.Student
+@{
+    ViewData["Title"] = "Update Face";
+}
 
-<h2>Update Face for @Model.Name</h2>
+<div class="container mx-auto px-4 py-8 max-w-2xl">
+    <div class="mb-6">
+        <a href="@Url.Action("Index", "Students")" class="text-accent hover:text-primary font-semibold">
+            ← Back to Students
+        </a>
+    </div>
 
-<form asp-action="UpdateFace" method="post" enctype="multipart/form-data">
-     <input type="hidden" name="id" value="@Model.Id" />
+    <div class="bg-white rounded-lg shadow-lg p-8">
+        <div class="mb-6">
+            <h1 class="text-3xl font-bold text-primary mb-2">Update Face Image</h1>
+            <p class="text-gray-600">Student: <strong>@Model.Name</strong> (@Model.RegistrationNumber)</p>
+        </div>
 
-     <div>
-          <label>Upload New Face Image</label>
-          <input type="file" name="FaceImage" accept="image/*" class="form-control" />
-     </div>
+        <form asp-action="UpdateFace" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="id" value="@Model.Id" />
 
-     <br />
+            <div class="mb-6">
+                <label for="FaceImage" class="block text-gray-700 font-semibold mb-2">
+                    Upload New Face Image <span class="text-error">*</span>
+                </label>
+                <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-accent transition">
+                    <div class="text-4xl mb-2">📸</div>
+                    <input type="file" 
+                           name="FaceImage" 
+                           accept="image/*" 
+                           class="w-full text-sm text-gray-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-accent file:text-white hover:file:bg-primary"
+                           required />
+                    <p class="text-sm text-gray-500 mt-2">Upload a clear photo of the student's face</p>
+                </div>
+            </div>
 
-     <button type="submit" class="btn btn-primary">Update Embedding</button>
-</form>
+            <!-- Error Messages -->
+            @if (ViewData.ModelState.Values.Any(v => v.Errors.Count > 0))
+            {
+                <div class="mb-6 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <p class="text-sm">@error.ErrorMessage</p>
+                    }
+                </div>
+            }
+
+            <div class="flex gap-4">
+                <button type="submit" 
+                        class="flex-1 bg-warning text-white py-3 rounded-lg font-bold hover:bg-yellow-600 transition">
+                    Update Face Embedding
+                </button>
+                <a href="@Url.Action("Index", "Students")" 
+                   class="flex-1 bg-gray-200 text-gray-700 py-3 rounded-lg font-bold text-center hover:bg-gray-300 transition">
+                    Cancel
+                </a>
+            </div>
+        </form>
+
+        <div class="mt-6 p-4 bg-blue-50 rounded-lg border-l-4 border-accent">
+            <p class="text-sm text-blue-800">
+                <strong>Note:</strong> This will update the face embedding in the Python service. The student record in the database will remain unchanged.
+            </p>
+        </div>
+    </div>
+</div>

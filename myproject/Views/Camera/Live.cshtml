@@ -1,46 +1,201 @@
-﻿<h2>Live Attendance Camera</h2>
+﻿@{
+    var selectedDate = ViewBag.SelectedDate != null ? (DateOnly)ViewBag.SelectedDate : DateOnly.FromDateTime(DateTime.Now);
+    string selectedDateStr = new DateTime(selectedDate.Year, selectedDate.Month, selectedDate.Day).ToString("yyyy-MM-dd");
+    string todayStr = DateTime.Now.ToString("yyyy-MM-dd");
+    ViewData["Title"] = "Live Attendance";
+}
 
-<video id="video" width="500" autoplay></video>
+<div class="container mx-auto px-4 py-12">
+    <div class="mb-8">
+        <a href="@Url.Action("Dashboard", "Teacher", new { date = selectedDateStr })" class="inline-flex items-center text-slate-300 hover:text-cyan-400 font-semibold transition-colors">
+            <span class="mr-2">←</span> Back to Dashboard
+        </a>
+    </div>
 
-<div id="status" style="margin-top:20px; font-size:20px;"></div>
+    <div class="text-center mb-12">
+        <h1 class="text-5xl font-bold mb-4 tracking-tight">
+            <span class="bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Live Attendance Camera</span>
+        </h1>
+        <p class="text-slate-400 text-lg">Date: <strong class="text-white">@selectedDateStr</strong></p>
+    </div>
+
+    <!-- Camera Section -->
+    <div class="max-w-4xl mx-auto mb-12">
+        <div class="backdrop-blur-xl bg-white/5 border-2 border-white/20 rounded-3xl p-8 shadow-2xl shadow-indigo-500/20">
+            <div class="relative mb-8" style="max-width: 640px; margin: 0 auto;">
+                <div class="absolute -inset-1 bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 rounded-2xl blur-xl opacity-50"></div>
+                <video id="video" width="100%" autoplay class="relative rounded-2xl border-4 border-white/30"></video>
+                <canvas id="overlay" class="absolute top-0 left-0 pointer-events-none"></canvas>
+            </div>
+
+            <div id="status" class="mb-8 p-6 rounded-2xl text-center font-bold text-lg backdrop-blur-lg"></div>
+
+            <div class="text-center">
+                <button id="submitBtn" class="bg-gradient-to-r from-red-600 to-pink-600 text-white px-10 py-4 rounded-xl font-bold text-lg hover:scale-105 hover:shadow-2xl hover:shadow-red-500/50 transition-all duration-300">
+                    🛑 Submit Attendance
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Lists -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl overflow-hidden shadow-xl">
+            <div class="bg-gradient-to-r from-green-600 to-emerald-500 px-6 py-4">
+                <h3 class="font-bold text-xl text-white">✓ Marked Present</h3>
+            </div>
+            <ul id="presentList" class="divide-y divide-white/10"></ul>
+            <div id="presentEmpty" class="p-8 text-center text-slate-400 text-sm">Waiting for recognition...</div>
+        </div>
+
+        <div class="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl overflow-hidden shadow-xl">
+            <div class="bg-gradient-to-r from-blue-600 to-cyan-500 px-6 py-4">
+                <h3 class="font-bold text-xl text-white">ℹ Already Present</h3>
+            </div>
+            <ul id="alreadyList" class="divide-y divide-white/10"></ul>
+            <div id="alreadyEmpty" class="p-8 text-center text-slate-400 text-sm">None yet</div>
+        </div>
+
+        <div class="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl overflow-hidden shadow-xl">
+            <div class="bg-gradient-to-r from-yellow-600 to-orange-500 px-6 py-4">
+                <h3 class="font-bold text-xl text-white">⚠ Unknown</h3>
+            </div>
+            <ul id="unknownList" class="divide-y divide-white/10"></ul>
+            <div id="unknownEmpty" class="p-8 text-center text-slate-400 text-sm">None yet</div>
+        </div>
+    </div>
+</div>
 
 <script>
      const video = document.getElementById('video');
+     const overlay = document.getElementById('overlay');
      const status = document.getElementById('status');
+     const overlayCtx = overlay.getContext('2d');
+     const presentList = document.getElementById('presentList');
+     const alreadyList = document.getElementById('alreadyList');
+     const unknownList = document.getElementById('unknownList');
+     const submitBtn = document.getElementById('submitBtn');
 
-     // Ask for camera permission
-     navigator.mediaDevices.getUserMedia({ video: true })
-         .then(stream => video.srcObject = stream)
-         .catch(err => console.error(err));
+     // Check if selected date is in the future
+     const selectedDate = new Date('@selectedDateStr');
+     const today = new Date('@todayStr');
+     selectedDate.setHours(0, 0, 0, 0);
+     today.setHours(0, 0, 0, 0);
+     
+     if (selectedDate > today) {
+         status.textContent = "Cannot mark attendance for future dates";
+         status.className = "mb-8 p-6 rounded-2xl text-center font-bold text-lg backdrop-blur-lg bg-red-500/30 border border-red-500/50 text-red-200";
+         submitBtn.disabled = true;
+         submitBtn.className = "bg-gray-600 text-white px-10 py-4 rounded-xl font-bold text-lg cursor-not-allowed";
+     } else {
+         navigator.mediaDevices.getUserMedia({ video: true })
+             .then(stream => { video.srcObject = stream; video.play(); })
+             .catch(err => {
+                 console.error("Camera error:", err);
+                 status.textContent = "Camera access denied";
+                 status.className = "mb-8 p-6 rounded-2xl text-center font-bold text-lg backdrop-blur-lg bg-red-500/30 border border-red-500/50 text-red-200";
+             });
+     }
 
-     // Capture and send frame every 1 second
-     setInterval(() => {
-         let canvas = document.createElement('canvas');
-         canvas.width = video.videoWidth;
-         canvas.height = video.videoHeight;
+     video.addEventListener("loadedmetadata", () => {
+         overlay.width = video.videoWidth;
+         overlay.height = video.videoHeight;
+     });
 
-         let ctx = canvas.getContext('2d');
+     let intervalId = null;
+     let stopped = false;
+     let lastSpokenReg = "";
+     let lastSpokenAt = 0;
+
+     function stopSession() {
+         stopped = true;
+         if (intervalId) clearInterval(intervalId);
+         const stream = video.srcObject;
+         if (stream) { stream.getTracks().forEach(t => t.stop()); }
+         submitBtn.disabled = true;
+         submitBtn.className = "bg-gray-600 text-white px-10 py-4 rounded-xl font-bold text-lg cursor-not-allowed";
+         status.textContent = "Attendance submitted. Redirecting...";
+         status.className = "mb-8 p-6 rounded-2xl text-center font-bold text-lg backdrop-blur-lg bg-green-500/30 border border-green-500/50 text-green-200";
+         setTimeout(() => {
+             window.location.href = '@Url.Action("Dashboard", "Teacher")?date=' + '@selectedDateStr';
+         }, 1000);
+     }
+
+     submitBtn.addEventListener('click', stopSession);
+
+     async function sendFrame() {
+         if (stopped) return;
+         if (video.videoWidth === 0 || video.videoHeight === 0) return;
+         const tempCanvas = document.createElement('canvas');
+         tempCanvas.width = video.videoWidth; tempCanvas.height = video.videoHeight;
+         const ctx = tempCanvas.getContext('2d');
          ctx.drawImage(video, 0, 0);
+         const base64 = tempCanvas.toDataURL("image/png").split(",")[1];
+         const res = await fetch("/Camera/Recognize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ imageBase64: base64 }) });
+         const data = await res.json();
 
-         let base64 = canvas.toDataURL("image/png").split(",")[1]; // remove prefix
+         if (data.match) {
+             const name = data.name || "Student";
+             const reg = data.reg || "";
+             const statusStr = data.status || "";
 
-         fetch("/Camera/Recognize", {
-             method: "POST",
-             headers: { "Content-Type": "application/json" },
-             body: JSON.stringify({ imageBase64: base64 })
-         })
-         .then(r => r.json())
-         .then(data => {
-             if (data.match) {
-                 status.innerHTML = "Recognized: " + data.name + " (" + data.reg + ")";
-                     let text = data.reg + " Present";
-     let utter = new SpeechSynthesisUtterance(text);
-     speechSynthesis.speak(utter);
+             drawFaceBox(data.bbox, `${name} (${reg})`);
+
+             if (statusStr === 'New') {
+                 status.className = "mb-8 p-6 rounded-2xl text-center font-bold text-lg backdrop-blur-lg bg-green-500/30 border border-green-500/50 text-green-200 shadow-lg shadow-green-500/50";
+                 status.innerText = `✓ Marked Present: ${name} (${reg})`;
+                 addOnce(presentList, 'presentEmpty', `${name} (${reg})`);
+                 safeSpeak(reg, `${reg} present`);
+             } else if (statusStr === 'AlreadyPresent') {
+                 status.className = "mb-8 p-6 rounded-2xl text-center font-bold text-lg backdrop-blur-lg bg-blue-500/30 border border-blue-500/50 text-blue-200 shadow-lg shadow-blue-500/50";
+                 status.innerText = `ℹ Already Present: ${name} (${reg})`;
+                 addOnce(alreadyList, 'alreadyEmpty', `${name} (${reg})`);
              } else {
-                 status.innerHTML = "No match found";
-                  let text = "No record found";
-     speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+                 status.className = "mb-8 p-6 rounded-2xl text-center font-bold text-lg backdrop-blur-lg bg-yellow-500/30 border border-yellow-500/50 text-yellow-200 shadow-lg shadow-yellow-500/50";
+                 status.innerText = `⚠ Not assigned: ${reg}`;
+                 addOnce(unknownList, 'unknownEmpty', `${reg}`);
              }
-         });
-     }, 1500); // 1.5 seconds per frame
+         } else {
+             status.className = "mb-8 p-6 rounded-2xl text-center font-bold text-lg backdrop-blur-lg bg-red-500/30 border border-red-500/50 text-red-200 shadow-lg shadow-red-500/50";
+             status.innerText = "❌ No record found";
+             drawFaceBox(data.bbox, "Unknown");
+         }
+     }
+
+     function addOnce(list, emptyId, text) {
+         document.getElementById(emptyId).style.display = 'none';
+         const exists = Array.from(list.querySelectorAll('li')).some(li => li.textContent === text);
+         if (!exists) {
+             const li = document.createElement('li');
+             li.textContent = text;
+             li.className = "px-6 py-4 text-sm text-white hover:bg-white/5 transition-colors";
+             list.appendChild(li);
+         }
+     }
+
+     function drawFaceBox(bbox, label) {
+         overlayCtx.clearRect(0, 0, overlay.width, overlay.height);
+         if (!bbox) return;
+         const [x1, y1, x2, y2] = bbox || [0,0,0,0];
+         const w = x2 - x1; const h = y2 - y1;
+         overlayCtx.strokeStyle = "#06B6D4"; overlayCtx.lineWidth = 4; overlayCtx.strokeRect(x1, y1, w, h);
+         overlayCtx.fillStyle = "#06B6D4"; overlayCtx.font = "bold 20px Arial"; overlayCtx.fillText(label, x1, y1 - 12);
+     }
+
+     function safeSpeak(key, text) {
+         const now = Date.now();
+         if (key === lastSpokenReg && (now - lastSpokenAt) < 4000) return;
+         lastSpokenReg = key; lastSpokenAt = now;
+         try {
+             window.speechSynthesis.cancel();
+             const utter = new SpeechSynthesisUtterance(text);
+             utter.rate = 1; utter.pitch = 1; utter.lang = 'en-US';
+             window.speechSynthesis.speak(utter);
+         } catch { /* ignore */ }
+     }
+
+     // Only start interval if not a future date
+     if (selectedDate <= today) {
+         intervalId = setInterval(sendFrame, 1800);
+     }
 </script>

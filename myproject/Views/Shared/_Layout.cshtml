@@ -3,47 +3,177 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>@ViewData["Title"] - myproject</title>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
-    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/myproject.styles.css" asp-append-version="true" />
+    <title>@ViewData["Title"] - AttendX</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        accent: '#06B6D4',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @@keyframes gradient-x {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+        .animate-gradient-x {
+            background-size: 200% 200%;
+            animation: gradient-x 6s ease infinite;
+        }
+        @@keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+    </style>
 </head>
-<body>
-    <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-            <div class="container-fluid">
-                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">myproject</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                        aria-expanded="false" aria-label="Toggle navigation">
-                    <span class="navbar-toggler-icon"></span>
-                </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
-                        </li>
+<body class="bg-slate-900 text-white min-h-screen flex flex-col">
+    <!-- Navbar -->
+    <header class="fixed top-0 left-0 right-0 z-50 backdrop-blur-lg bg-white/10 border-b border-white/10">
+        <nav class="container mx-auto px-4 py-4 flex items-center justify-between">
+            <a href="@Url.Action("Index", "Home")" class="flex items-center space-x-3 group">
+                <img src="/attendx-logo.png" 
+                     alt="AttendX Logo" 
+                     class="h-10 object-contain transition-transform duration-300 group-hover:scale-110" />
+                <span class="text-2xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">AttendX</span>
+            </a>
+            
+            <div class="hidden md:flex items-center space-x-8">
+                <a href="@Url.Action("Index", "Home")" class="relative text-slate-200 hover:text-white font-medium transition-all duration-300 after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-gradient-to-r after:from-indigo-500 after:to-cyan-500 hover:after:w-full after:transition-all after:duration-300">Home</a>
+                <a href="@Url.Action("About", "Home")" class="relative text-slate-200 hover:text-white font-medium transition-all duration-300 after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-gradient-to-r after:from-indigo-500 after:to-cyan-500 hover:after:w-full after:transition-all after:duration-300">About</a>
+                @if (Context.Session.GetString("Role") == "Admin")
+                {
+                    <a href="@Url.Action("Dashboard", "Admin")" class="relative text-slate-200 hover:text-white font-medium transition-all duration-300 after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-gradient-to-r after:from-indigo-500 after:to-cyan-500 hover:after:w-full after:transition-all after:duration-300">Dashboard</a>
+                }
+                else if (Context.Session.GetString("Role") == "Teacher")
+                {
+                    <a href="@Url.Action("Dashboard", "Teacher")" class="relative text-slate-200 hover:text-white font-medium transition-all duration-300 after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-gradient-to-r after:from-indigo-500 after:to-cyan-500 hover:after:w-full after:transition-all after:duration-300">Dashboard</a>
+                }
+                <a href="@Url.Action("Index", "Attendance")" class="relative text-slate-200 hover:text-white font-medium transition-all duration-300 after:absolute after:bottom-0 after:left-0 after:w-0 after:h-0.5 after:bg-gradient-to-r after:from-indigo-500 after:to-cyan-500 hover:after:w-full after:transition-all after:duration-300">Attendance</a>
+                @if (Context.Session.GetInt32("UserId") == null)
+                {
+                    <a href="@Url.Action("Login", "Account")" class="bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 animate-gradient-x text-white px-6 py-2 rounded-full font-semibold hover:scale-105 hover:shadow-lg hover:shadow-indigo-500/50 transition-all duration-300">Login</a>
+                }
+                else
+                {
+                    <form method="post" action="@Url.Action("Logout", "Account")" class="inline">
+                        <button type="submit" class="bg-gradient-to-r from-red-600 to-pink-600 text-white px-6 py-2 rounded-full font-semibold hover:scale-105 hover:shadow-lg hover:shadow-red-500/50 transition-all duration-300">Logout</button>
+                    </form>
+                }
+            </div>
+            
+            <button class="md:hidden text-white" onclick="toggleMobileMenu()">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+            </button>
+        </nav>
+        
+        <div id="mobileMenu" class="hidden md:hidden backdrop-blur-lg bg-white/5 border-t border-white/10">
+            <div class="container mx-auto px-4 py-4 space-y-4">
+                <a href="@Url.Action("Index", "Home")" class="block text-slate-200 hover:text-white">Home</a>
+                <a href="@Url.Action("About", "Home")" class="block text-slate-200 hover:text-white">About</a>
+                @if (Context.Session.GetString("Role") == "Admin")
+                {
+                    <a href="@Url.Action("Dashboard", "Admin")" class="block text-slate-200 hover:text-white">Dashboard</a>
+                }
+                else if (Context.Session.GetString("Role") == "Teacher")
+                {
+                    <a href="@Url.Action("Dashboard", "Teacher")" class="block text-slate-200 hover:text-white">Dashboard</a>
+                }
+                <a href="@Url.Action("Index", "Attendance")" class="block text-slate-200 hover:text-white">Attendance</a>
+                @if (Context.Session.GetInt32("UserId") == null)
+                {
+                    <a href="@Url.Action("Login", "Account")" class="block bg-gradient-to-r from-indigo-600 to-cyan-500 text-white px-6 py-2 rounded-full text-center font-semibold">Login</a>
+                }
+                else
+                {
+                    <form method="post" action="@Url.Action("Logout", "Account")">
+                        <button type="submit" class="w-full bg-gradient-to-r from-red-600 to-pink-600 text-white px-6 py-2 rounded-full font-semibold">Logout</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow mt-20 relative overflow-hidden">
+        <!-- Floating background blurs -->
+        <div class="fixed top-20 left-10 w-72 h-72 bg-indigo-500/20 rounded-full blur-3xl animate-float"></div>
+        <div class="fixed bottom-20 right-10 w-96 h-96 bg-cyan-500/20 rounded-full blur-3xl animate-float" style="animation-delay: 2s;"></div>
+        <div class="relative z-10">
+            @RenderBody()
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="relative mt-16 bg-gradient-to-b from-slate-900 via-indigo-950 to-slate-950 border-t border-white/10">
+        <div class="absolute inset-0 bg-gradient-to-r from-indigo-500/5 via-transparent to-cyan-500/5"></div>
+        <div class="container mx-auto px-4 py-12 relative z-10">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Brand Section -->
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <img src="/attendx-logo.png" alt="AttendX Logo" class="h-10 w-10 object-contain" />
+                        <span class="text-2xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">AttendX</span>
+                    </div>
+                    <p class="text-slate-400 text-sm">Smart AI-Based Attendance System for Universities</p>
+                </div>
+
+                <!-- Project Links -->
+                <div>
+                    <h3 class="font-bold text-lg mb-4 text-white">Project</h3>
+                    <ul class="space-y-2 text-slate-400">
+                        <li><a href="@Url.Action("About", "Home")" class="hover:text-cyan-400 transition-colors">About AttendX</a></li>
+                        <li><a href="@Url.Action("Index", "Home")#how-it-works" class="hover:text-cyan-400 transition-colors">How It Works</a></li>
+                        <li><a href="@Url.Action("Index", "Home")#features" class="hover:text-cyan-400 transition-colors">Features</a></li>
+                    </ul>
+                </div>
+
+                <!-- Team Links -->
+                <div>
+                    <h3 class="font-bold text-lg mb-4 text-white">Team</h3>
+                    <ul class="space-y-2 text-slate-400">
+                        <li><a href="https://www.linkedin.com/in/malik-obaid-ur-rehman-522703280/" target="_blank" class="hover:text-cyan-400 transition-colors">Malik Obaid Ur Rehman</a></li>
+                        <li><a href="https://www.linkedin.com/in/hassan-lodhi-2a93b9327/" target="_blank" class="hover:text-cyan-400 transition-colors">Hassan Lodhi</a></li>
+                        <li><a href="https://www.linkedin.com/in/farmanmehsud/" target="_blank" class="hover:text-cyan-400 transition-colors">Dr. Farmanullah</a></li>
+                    </ul>
+                </div>
+
+                <!-- Links -->
+                <div>
+                    <h3 class="font-bold text-lg mb-4 text-white">Links</h3>
+                    <ul class="space-y-2 text-slate-400">
+                        <li><a href="https://github.com/malikobaidurrehmanofficial" target="_blank" class="hover:text-cyan-400 transition-colors">GitHub (Obaid)</a></li>
+                        <li><a href="https://github.com/malikobaidurrehmanofficial/AdvancedProgrammingLab" target="_blank" class="hover:text-cyan-400 transition-colors">Project Repository</a></li>
+                        <li><a href="@Url.Action("About", "Home")" class="hover:text-cyan-400 transition-colors">Documentation</a></li>
                     </ul>
                 </div>
             </div>
-        </nav>
-    </header>
-    <div class="container">
-        <main role="main" class="pb-3">
-            @RenderBody()
-        </main>
-    </div>
 
-    <footer class="border-top footer text-muted">
-        <div class="container">
-            &copy; 2025 - myproject - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+            <div class="border-t border-white/10 mt-8 pt-8 text-center">
+                <div class="h-px w-full bg-gradient-to-r from-transparent via-indigo-500/50 to-transparent mb-8"></div>
+                <p class="text-slate-500 text-sm">&copy; 2025 AttendX. Developed by Malik Obaid Ur Rehman & Hassan Lodhi under the supervision of Dr. Farmanullah.</p>
+            </div>
         </div>
     </footer>
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        }
+    </script>
+
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

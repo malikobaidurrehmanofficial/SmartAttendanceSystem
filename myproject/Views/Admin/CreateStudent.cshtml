@@ -1,0 +1,102 @@
+@model myproject.Models.Student
+@{
+    ViewData["Title"] = "Create Student";
+    var teachers = (IEnumerable<myproject.Models.Teacher>)ViewBag.Teachers;
+}
+
+<div class="container mx-auto px-4 py-12 max-w-3xl">
+    <div class="mb-8">
+        <a href="@Url.Action("Students", "Admin")" class="inline-flex items-center text-slate-300 hover:text-cyan-400 font-semibold transition-colors">
+            <span class="mr-2">?</span> Back to Students
+        </a>
+    </div>
+
+    <div class="backdrop-blur-xl bg-white/5 border border-white/20 rounded-3xl shadow-2xl shadow-indigo-500/20 p-10">
+        <h1 class="text-4xl font-bold mb-3 tracking-tight">
+            <span class="bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Register New Student</span>
+        </h1>
+        <p class="text-slate-400 mb-8">All fields are required including face image</p>
+
+        <form method="post" action="@Url.Action("CreateStudent", "Admin")" enctype="multipart/form-data">
+            <div class="mb-6">
+                <label for="RegistrationNumber" class="block text-slate-200 font-semibold mb-3">
+                    Registration Number <span class="text-red-400">*</span>
+                </label>
+                <input type="text" 
+                       asp-for="RegistrationNumber" 
+                       class="w-full px-5 py-4 bg-white/5 border border-white/20 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-transparent transition-all" 
+                       placeholder="e.g., FA23-BCS-055"
+                       required />
+            </div>
+
+            <div class="mb-6">
+                <label for="Name" class="block text-slate-200 font-semibold mb-3">
+                    Full Name <span class="text-red-400">*</span>
+                </label>
+                <input type="text" 
+                       asp-for="Name" 
+                       class="w-full px-5 py-4 bg-white/5 border border-white/20 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-transparent transition-all" 
+                       placeholder="Enter student's full name"
+                       required />
+            </div>
+
+            <div class="mb-6">
+                <label for="AssignedTeacherId" class="block text-slate-200 font-semibold mb-3">
+                    Assign Teacher <span class="text-red-400">*</span>
+                </label>
+                <select asp-for="AssignedTeacherId" 
+                        class="w-full px-5 py-4 bg-white/5 border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-transparent transition-all"
+                        required>
+                    <option value="" class="bg-slate-900">-- Select Teacher --</option>
+                    @foreach (var t in teachers)
+                    {
+                        <option value="@t.Id" class="bg-slate-900">@t.Name</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-8">
+                <label for="FaceImage" class="block text-slate-200 font-semibold mb-3">
+                    Face Image <span class="text-red-400">*</span>
+                </label>
+                <div class="backdrop-blur-lg bg-white/5 border-2 border-dashed border-white/30 rounded-2xl p-10 text-center hover:border-cyan-500/50 hover:bg-white/10 transition-all">
+                    <div class="text-6xl mb-4">??</div>
+                    <input type="file" 
+                           name="FaceImage" 
+                           accept="image/*" 
+                           class="w-full text-sm text-slate-400 file:mr-4 file:py-3 file:px-6 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-gradient-to-r file:from-indigo-600 file:to-cyan-500 file:text-white hover:file:scale-105 file:transition-transform file:cursor-pointer"
+                           required />
+                    <p class="text-sm text-slate-400 mt-4">Upload a clear photo of the student's face</p>
+                </div>
+            </div>
+
+            <!-- Error Messages -->
+            @if (ViewData.ModelState.Values.Any(v => v.Errors.Count > 0))
+            {
+                <div class="mb-8 backdrop-blur-lg bg-red-500/20 border border-red-500/50 text-red-200 px-6 py-4 rounded-2xl">
+                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <p class="text-sm">@error.ErrorMessage</p>
+                    }
+                </div>
+            }
+
+            <div class="flex gap-4">
+                <button type="submit" 
+                        class="flex-1 bg-gradient-to-r from-indigo-600 via-blue-600 to-cyan-500 animate-gradient-x text-white py-4 rounded-xl font-bold text-lg hover:scale-105 hover:shadow-2xl hover:shadow-indigo-500/50 transition-all duration-300">
+                    Register Student
+                </button>
+                <a href="@Url.Action("Students", "Admin")" 
+                   class="flex-1 backdrop-blur-lg bg-white/10 border border-white/20 text-white py-4 rounded-xl font-bold text-center hover:bg-white/20 transition-all">
+                    Cancel
+                </a>
+            </div>
+        </form>
+
+        <div class="mt-8 p-6 backdrop-blur-lg bg-blue-500/10 border border-blue-500/30 rounded-2xl">
+            <p class="text-sm text-blue-200">
+                <strong>Note:</strong> Face image will be sent to Python service for registration. Student will only be saved if face registration succeeds.
+            </p>
+        </div>
+    </div>
+</div>

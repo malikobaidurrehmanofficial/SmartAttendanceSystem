@@ -1,19 +1,21 @@
-﻿using myproject.Models;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace myproject.Models
 {
      public class Attendance
      {
-          public int Id { get; set; } // Primary key
+          public int Id { get; set; }
 
           [Required]
-          public int StudentId { get; set; } // Foreign key to Student
+          public string StudentRegistrationNumber { get; set; } = string.Empty;
 
-          public Student Student { get; set; } // Navigation property
+          [Required]
+          public int TeacherId { get; set; }
 
-          public DateTime Date { get; set; } = DateTime.Now;
+          // Date-only (no time component field)
+          public DateOnly Date { get; set; }
 
+          [Required]
           public string Status { get; set; } = "Present";
      }
 }

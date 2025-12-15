@@ -1,0 +1,149 @@
+@{
+    var selectedDate = ViewBag.SelectedDate != null ? (DateOnly)ViewBag.SelectedDate : DateOnly.FromDateTime(DateTime.Now);
+    var marked = (List<myproject.Models.Student>)ViewBag.Marked ?? new List<myproject.Models.Student>();
+    var unmarked = (List<myproject.Models.Student>)ViewBag.Unmarked ?? new List<myproject.Models.Student>();
+    string selectedDateStr = new DateTime(selectedDate.Year, selectedDate.Month, selectedDate.Day).ToString("yyyy-MM-dd");
+    string todayStr = DateTime.Now.ToString("yyyy-MM-dd");
+    string teacherName = ViewBag.TeacherName as string ?? "";
+    ViewData["Title"] = "Teacher Dashboard";
+}
+
+<div class="container mx-auto px-4 py-12">
+    <!-- Header -->
+    <div class="mb-12">
+        <h1 class="text-5xl font-bold mb-3 tracking-tight">
+            <span class="bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">Welcome, @teacherName</span>
+        </h1>
+        <p class="text-slate-400 text-lg">Manage attendance for your assigned students</p>
+    </div>
+
+    <!-- Date Selection Card -->
+    <div class="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl p-8 mb-12">
+        <form method="get" action="@Url.Action("Dashboard", "Teacher")" class="flex flex-col md:flex-row items-end gap-6">
+            <div class="flex-grow w-full">
+                <label for="date" class="block text-slate-200 font-semibold mb-3">Select Date</label>
+                <input type="date" 
+                       name="date" 
+                       value="@selectedDateStr"
+                       max="@todayStr"
+                       class="w-full px-4 py-3 bg-white/5 border border-white/20 rounded-xl text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all" />
+            </div>
+            <div class="flex gap-4 w-full md:w-auto">
+                <button type="submit" 
+                        class="flex-1 md:flex-none bg-gradient-to-r from-indigo-600 to-blue-500 text-white px-8 py-3 rounded-xl font-bold hover:scale-105 hover:shadow-xl hover:shadow-indigo-500/50 transition-all duration-300">
+                    Load Attendance
+                </button>
+                <a href="@Url.Action("Live", "Camera", new { date = selectedDateStr })" 
+                   class="flex-1 md:flex-none bg-gradient-to-r from-green-600 to-emerald-500 text-white px-8 py-3 rounded-xl font-bold text-center hover:scale-105 hover:shadow-xl hover:shadow-green-500/50 transition-all duration-300">
+                    ?? Start Camera
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+        <div class="group backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl p-8 hover:scale-105 hover:bg-white/10 transition-all duration-300">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-slate-400 text-sm font-semibold mb-2">Present</p>
+                    <p class="text-5xl font-bold bg-gradient-to-r from-green-400 to-emerald-400 bg-clip-text text-transparent">@marked.Count</p>
+                </div>
+                <div class="w-16 h-16 bg-gradient-to-br from-green-600 to-emerald-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <span class="text-3xl text-white">?</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="group backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl p-8 hover:scale-105 hover:bg-white/10 transition-all duration-300">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-slate-400 text-sm font-semibold mb-2">Absent</p>
+                    <p class="text-5xl font-bold bg-gradient-to-r from-red-400 to-pink-400 bg-clip-text text-transparent">@unmarked.Count</p>
+                </div>
+                <div class="w-16 h-16 bg-gradient-to-br from-red-600 to-pink-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <span class="text-3xl text-white">?</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="group backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl p-8 hover:scale-105 hover:bg-white/10 transition-all duration-300">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-slate-400 text-sm font-semibold mb-2">Total Students</p>
+                    <p class="text-5xl font-bold bg-gradient-to-r from-indigo-400 to-cyan-400 bg-clip-text text-transparent">@(marked.Count + unmarked.Count)</p>
+                </div>
+                <div class="w-16 h-16 bg-gradient-to-br from-indigo-600 to-cyan-500 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <span class="text-3xl text-white">??</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Lists -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Present Students -->
+        <div class="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+            <div class="bg-gradient-to-r from-green-600 to-emerald-500 px-6 py-5">
+                <h2 class="text-2xl font-bold text-white">Present Students</h2>
+            </div>
+            @if (marked.Any())
+            {
+                <div class="divide-y divide-white/10">
+                    @foreach (var s in marked)
+                    {
+                        <div class="px-6 py-5 hover:bg-white/5 transition-colors">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-gradient-to-br from-green-600 to-emerald-500 rounded-xl flex items-center justify-center mr-4">
+                                    <span class="text-white font-bold">@s.Name.Substring(0, 1).ToUpper()</span>
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-white">@s.Name</p>
+                                    <p class="text-sm text-slate-400">@s.RegistrationNumber</p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="p-12 text-center text-slate-400">
+                    <p>No students marked present yet</p>
+                </div>
+            }
+        </div>
+
+        <!-- Absent Students -->
+        <div class="backdrop-blur-xl bg-white/5 border border-white/10 rounded-2xl overflow-hidden shadow-2xl">
+            <div class="bg-gradient-to-r from-red-600 to-pink-500 px-6 py-5">
+                <h2 class="text-2xl font-bold text-white">Absent Students</h2>
+            </div>
+            @if (unmarked.Any())
+            {
+                <div class="divide-y divide-white/10">
+                    @foreach (var s in unmarked)
+                    {
+                        <div class="px-6 py-5 hover:bg-white/5 transition-colors">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-gradient-to-br from-red-600 to-pink-500 rounded-xl flex items-center justify-center mr-4">
+                                    <span class="text-white font-bold">@s.Name.Substring(0, 1).ToUpper()</span>
+                                </div>
+                                <div>
+                                    <p class="font-semibold text-white">@s.Name</p>
+                                    <p class="text-sm text-slate-400">@s.RegistrationNumber</p>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="p-12 text-center text-slate-400">
+                    <p>All students are present!</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
